@@ -1,0 +1,5 @@
+supabase/
+schema.sql
+.secrets/
+desktop.ini
+*.bak
