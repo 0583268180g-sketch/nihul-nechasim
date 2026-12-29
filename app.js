@@ -52,7 +52,7 @@ const P = {
 };
 const ic = (n, s = 22) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
 const SEAL = (() => { const n = 18, R = 64, r = 57, c = 66; let d = ''; for (let i = 0; i <= n * 2; i++) { const a = Math.PI * i / n, rr = i % 2 ? r : R; d += (i ? 'L' : 'M') + (c + rr * Math.cos(a)).toFixed(1) + ' ' + (c + rr * Math.sin(a)).toFixed(1); } return d + 'Z'; })();
-const seal = (big, small, red) => `<div class="seal ${red ? 'red' : ''}"><svg viewBox="0 0 132 132" aria-hidden="true"><path d="${SEAL}" fill="${red ? 'rgba(178,59,44,.08)' : '#F1E4C2'}" stroke="${red ? '#B23B2C' : '#C9A24A'}" stroke-width="2.5"/><circle cx="66" cy="66" r="46" fill="#FBF8F1" stroke="${red ? 'rgba(178,59,44,.45)' : '#1E3A2F'}" stroke-width="1.5"/></svg><div><b class="num ${String(big).length > 3 ? 'l4' : ''}">${esc(big)}</b><small>${esc(small)}</small></div></div>`;
+const seal = (big, small, red) => `<div class="seal ${red ? 'red' : ''}"><svg viewBox="0 0 132 132" aria-hidden="true"><path d="${SEAL}" fill="${red ? 'rgba(178,59,44,.08)' : '#FFF1D2'}" stroke="${red ? '#B23B2C' : '#E9AE3C'}" stroke-width="2.5"/><circle cx="66" cy="66" r="46" fill="#FFFFFF" stroke="${red ? 'rgba(178,59,44,.45)' : '#E9AE3C'}" stroke-width="1.5"/></svg><div><b class="num ${String(big).length > 3 ? 'l4' : ''}">${esc(big)}</b><small>${esc(small)}</small></div></div>`;
 
 /* ---------- store ---------- */
 const S = { data: Object.fromEntries(COLS.map(c => [c, {}])), loaded: new Set(), mode: 'wait', db: null, assets: null, canWrite: true, ver: 0, pending: 0, X: null, xVer: -1 };
@@ -296,30 +296,19 @@ const alertRow = a => `<button class="item alert" ${a.go ? `data-go="${esc(a.go)
 /* ---------- dashboard ---------- */
 function lineChart(x) {
   const ms = C.range(C.addM(x.curM, -11), x.curM).map(m => x.monthTotals(m));
-  const max = Math.max(1, ...ms.map(m => Math.max(m.charged, m.received))) * 1.12;
-  const W = 1200, H = 230, px = i => W - (i + 0.5) / 12 * W, py = v => H - v / max * H;
-  const line = k => ms.map((m, i) => (i ? 'L' : 'M') + px(i).toFixed(1) + ' ' + py(m[k]).toFixed(1)).join('');
-  const area = line('received') + `L${px(11)} ${H}L${px(0)} ${H}Z`;
-  const ticks = [0, .5, 1].map(f => ({ f, v: max / 1.12 * f }));
-  return `<div class="lc-wrap"><div class="lc" role="img" aria-label="הכנסות חודשיות: מה נגבה מול מה שחויב">
-   ${ticks.map(t => `<span class="yl" style="top:${(1 - t.f / 1.12) * 100}%"><span class="num">${esc(t.v >= 1000 ? Math.round(t.v / 1000) + 'K' : Math.round(t.v))}</span></span>`).join('')}
-   <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs>
-    <linearGradient id="gl" x1="1" x2="0" y1="0" y2="0"><stop offset="0" stop-color="#C9A24A"/><stop offset="1" stop-color="#9C7A2E"/></linearGradient>
-    <linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgba(201,162,74,.28)"/><stop offset="1" stop-color="rgba(201,162,74,0)"/></linearGradient>
-    <filter id="gw" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-    ${ticks.map(t => `<line x1="0" x2="${W}" y1="${py(t.v)}" y2="${py(t.v)}" stroke="rgba(31,35,40,.07)" vector-effect="non-scaling-stroke"/>`).join('')}
-    <path d="${area}" fill="url(#ga)"/>
-    <path d="${line('charged')}" fill="none" stroke="rgba(30,58,47,.45)" stroke-width="1.5" stroke-dasharray="5 6" vector-effect="non-scaling-stroke"/>
-    <path d="${line('received')}" fill="none" stroke="url(#gl)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
-   ${ms.map((m, i) => `<span class="pt" title="${esc(C.heM(m.month))}: נגבה ${esc(C.fmt(m.received))} מתוך ${esc(C.fmt(m.charged))}" style="right:${(i + 0.5) / 12 * 100}%;bottom:${m.received / max * 100}%;color:${i === 11 ? '#1E3A2F' : '#C9A24A'}"></span>`).join('')}
-  </div><div class="lc-l">${ms.map(m => `<span><span class="lf">${esc(C.HM[+m.month.slice(5) - 1])}</span><span class="ls">${esc(C.HM[+m.month.slice(5) - 1].slice(0, 3))}</span></span>`).join('')}</div></div>
-  <div class="legend" style="margin-top:12px"><span><i style="background:#C9A24A"></i>נגבה בפועל</span><span><i style="background:rgba(30,58,47,.45)"></i>חויב</span></div>`;
+  const max = Math.max(1, ...ms.map(m => Math.max(m.charged, m.received)));
+  const pc = v => (v > 0 ? Math.max(3, v / max * 100) : 0).toFixed(1);
+  const short = v => (v >= 1000 ? Math.round(v / 1000) + 'K' : String(Math.round(v)));
+  return `<div class="mbars" role="img" aria-label="הכנסות חודשיות: מה נגבה מול מה שחויב">${ms.map((m, i) => `<div class="mb${i === 11 ? ' now' : ''}" title="${esc(C.heM(m.month))}: נגבה ${esc(C.fmt(m.received))} מתוך ${esc(C.fmt(m.charged))}"><em class="num">${esc(short(m.received))}</em><span class="col"><i class="ch" style="height:${pc(m.charged)}%"></i><i class="rc" style="height:${pc(m.received)}%"></i></span><small>${esc(C.HM[+m.month.slice(5) - 1].slice(0, 3))}׳</small></div>`).join('')}</div>
+  <div class="legend" style="margin-top:12px"><span><i style="background:#E9AE3C"></i>נגבה בפועל</span><span><i style="background:#EDE6D6"></i>חויב</span></div>`;
 }
+// כמה עוד פתוח בשורת חודש, גם אם מועד התשלום עוד לא הגיע
+const openOf = (L, r) => (r.status === 'ממתין למועד' ? Math.max(0, r.charge - Math.max(r.paid, L.credit)) : r.balance);
 function collectList(x) {
   const m = x.curM;
-  const list = x.tenants.filter(t => !t.archived).map(t => { const L = x.ledger(t); return { t, L, r: L.rows.find(z => z.month === m) }; }).filter(o => o.r && o.r.charge > 0.5);
-  const paid = list.filter(o => o.r.balance <= 0.5), unpaid = list.filter(o => o.r.balance > 0.5).sort((a, b) => (a.r.due < b.r.due ? -1 : a.r.due > b.r.due ? 1 : b.r.balance - a.r.balance));
-  return { list, paid, unpaid, sum: unpaid.reduce((q, o) => q + o.r.balance, 0) };
+  const list = x.tenants.filter(t => !t.archived).map(t => { const L = x.ledger(t), r = L.rows.find(z => z.month === m); return { t, L, r, open: r ? openOf(L, r) : 0 }; }).filter(o => o.r && o.r.charge > 0.5);
+  const paid = list.filter(o => o.open <= 0.5), unpaid = list.filter(o => o.open > 0.5).sort((a, b) => (a.r.due < b.r.due ? -1 : a.r.due > b.r.due ? 1 : b.open - a.open));
+  return { list, paid, unpaid, sum: unpaid.reduce((q, o) => q + o.open, 0), charged: list.reduce((q, o) => q + o.r.charge, 0) };
 }
 function vHome(x) {
   if (!x.tenants.length) return importCard();
@@ -327,42 +316,45 @@ function vHome(x) {
   const m = x.curM, mName = C.HM[+m.slice(5) - 1], year = m.slice(0, 4);
   const cl = collectList(x), h = new Date().getHours();
   const hello = (h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב') + (first ? ', ' + first : '');
-  const head = !cl.list.length ? 'אין חיובים החודש.' : cl.unpaid.length ? `${cl.paid.length === 1 ? "אחד שילם" : cl.paid.length ? cl.paid.length + " שילמו" : "עוד אף אחד לא שילם"}. ${cl.paid.length ? (cl.unpaid.length === 1 ? "אחד עוד לא." : cl.unpaid.length + " עוד לא.") : ""}`.trim() : 'כולם שילמו.';
-  const pct = cl.list.length ? Math.round(cl.paid.length / cl.list.length * 100) : 0;
+  const pct = cl.charged ? Math.max(0, Math.min(100, Math.round((1 - cl.sum / cl.charged) * 100))) : 0;
   const income = x.cashIn(m);
   const occN = x.occ.filter(o => o.s.occupied).length, occP = x.occ.length ? Math.round(occN / x.occ.length * 100) : 0;
   const ending = x.contractAlerts().ending.length;
   const al = alerts(x);
-  const msg = (t, r) => `שלום ${t.name}, תזכורת ידידותית: שכר הדירה ל${C.heM(m)} (${C.fmt(r.balance)}) עדיין לא התקבל. תודה${st.managerName ? ', ' + st.managerName : ''}`;
+  const tone = n => [...String(n)].reduce((q, c) => q + c.charCodeAt(0), 0) % 5;
+  const face = n => `<span class="av c${tone(n)}">${esc(initials(n))}</span>`;
+  const msg = (t, r, open) => r.due <= x.T ? `שלום ${t.name}, תזכורת ידידותית: שכר הדירה ל${C.heM(m)} (${C.fmt(open)}) עדיין לא התקבל. תודה${st.managerName ? ', ' + st.managerName : ''}` : `שלום ${t.name}, תזכורת ידידותית: שכר הדירה ל${C.heM(m)} (${C.fmt(open)}) לתשלום עד ${C.heD(r.due)}. תודה${st.managerName ? ', ' + st.managerName : ''}`;
   const dueTxt = r => r.due < x.T ? `<span class="debt" style="font-weight:600">היה צריך לשלם ב-${heD(r.due)}</span>` : r.due === x.T ? '<span class="gold">היום יום התשלום</span>' : `יום התשלום ${heD(r.due)}`;
-  const idx = cl.unpaid.map(({ t, r }, i) => { const wa = waLink(t, msg(t, r)); return `<div class="idx-r"><span class="idx-n num">${String(i + 1).padStart(2, '0')}</span><a class="idx-m" href="#tenant-${esc(t.id)}"><b>${esc(t.name)}</b><small>${dueTxt(r)}</small></a><b class="idx-a num">${esc(C.fmt(r.balance))}</b><span class="idx-x">${wa ? `<a class="icbtn" href="${wa}" target="_blank" rel="noopener" aria-label="תזכורת בוואטסאפ ל${esc(t.name)}" title="תזכורת בוואטסאפ">${ic('chat', 19)}</a>` : ''}${S.canWrite ? `<button class="btn sm act" data-act="payMonth" data-id="${esc(t.id)}" data-m="${m}">קיבלתי</button>` : ''}</span></div>`; }).join('');
+  const rows = cl.unpaid.map(({ t, r, open }) => { const wa = waLink(t, msg(t, r, open)); return `<div class="hrow">${face(t.name)}<a class="who" href="#tenant-${esc(t.id)}"><b>${esc(t.name)}</b><small>${dueTxt(r)}</small></a><span class="amt num">${esc(C.fmt(open))}</span><span class="acts">${wa ? `<a class="icbtn" href="${wa}" target="_blank" rel="noopener" aria-label="תזכורת בוואטסאפ ל${esc(t.name)}" title="תזכורת בוואטסאפ">${ic('chat', 19)}</a>` : ''}${S.canWrite ? `<button class="btn sm act" data-act="payMonth" data-id="${esc(t.id)}" data-m="${m}">קיבלתי</button>` : ''}</span></div>`; }).join('');
+  const top = x.debtors.slice(0, 6), max = top.length ? top[0].L.balance : 1;
+  const debts = top.map(({ t, L }) => `<a class="drow" href="#tenant-${esc(t.id)}">${face(t.name)}<span class="who"><b>${esc(t.name)}</b><small>${L.openMonths.length === 1 ? 'חודש אחד פתוח' : L.openMonths.length + ' חודשים פתוחים'}</small></span><b class="num debt">${esc(C.fmt(L.balance))}</b></a><div class="debtbar"><i style="width:${Math.round(L.balance / max * 100)}%"></i></div>`).join('');
   const props = x.occ.slice().sort((a, b) => String(a.p.address).localeCompare(b.p.address, 'he'));
   const propState = s => { if (!s.occupied) return '<span class="pill p-gry">פנוי</span>'; return s.tenants.some(t => x.ledger(t).balance > 0.5) ? '<span class="pill p-red">חוב</span>' : '<span class="pill p-grn">שולם</span>'; };
-  return `<div class="stack" style="gap:28px">
-  <section class="cover"><div class="cover-grid">
-   <div><div class="kicker">${esc(hello)} · גיליון ${esc(mName)} ${esc(year)}</div>
-    <h1 class="cover-h">${esc(mName)}.<em>${esc(head)}</em></h1>
-    <p class="cover-sub">נשאר לגבות החודש <b class="num">${esc(C.fmt(cl.sum))}</b><br>חוב כולל <b class="num">${esc(C.fmt(Math.round(x.totalDebt)))}</b> אצל ${x.debtors.length} דיירים</p>
-    ${cl.list.length ? `<div class="progress" style="margin-top:18px;max-width:420px"><i style="width:${pct}%"></i></div>` : ''}</div>
-   <div id="askSlot"></div></div></section>
-  <div class="figs">
-   <button class="fig" data-go="payments" data-pf="late"><span class="kicker">חוב פתוח</span><b class="num debt" style="font-weight:900">${esc(C.fmt(Math.round(x.totalDebt)))}</b><small>אצל ${x.debtors.length} דיירים</small></button>
-   <button class="fig" data-go="reports"><span class="kicker">נכנס החודש</span><b class="num">${esc(C.fmt(income))}</b><small>מתוך ${esc(C.fmt(x.expectedRent))} צפוי</small></button>
-   <button class="fig" data-go="properties"><span class="kicker">תפוסה</span><b class="num">${occP}%</b><small>${occN} מתוך ${x.occ.length} נכסים</small></button>
-   <button class="fig" data-go="contracts"><span class="kicker">חוזים</span><b class="num">${ending}</b><small>מסתיימים ב-60 יום</small></button>
+  const tile = (go, pf, icon, color, label, value, note) => `<button class="card tile4" data-go="${go}"${pf ? ` data-pf="${pf}"` : ''}><span class="kic ${color}">${ic(icon, 24)}</span><span><small>${label}</small><b class="num">${value}</b><small>${note}</small></span></button>`;
+  const head = (icon, title, extra) => `<div class="sec-h"><h2>${ic(icon, 20)}${title}</h2>${extra || ''}</div>`;
+  return `<div class="stack" style="gap:18px">
+  <section class="hero">
+   <div><p>${esc(hello)} · ${esc(mName)} ${esc(year)}</p>
+    <span class="lbl">נשאר לגבות החודש</span><h1 class="num">${esc(C.fmt(cl.sum))}</h1>
+    <p>${!cl.list.length ? 'אין חיובים החודש.' : cl.unpaid.length ? `${cl.paid.length} מתוך ${cl.list.length} שילמו · סך החיוב ${esc(C.fmt(cl.charged))}` : 'כולם שילמו.'}</p>
+    <div class="hero-actions"><button class="btn act" data-go="payments">${ic('wallet', 20)}לגבייה</button>${S.canWrite ? `<button class="btn white" data-go="bank">${ic('down', 18)}דף בנק</button>` : ''}</div></div>
+   <div class="ring" style="--p:${pct}" role="img" aria-label="${pct}% נגבה החודש"><div><b class="num">${pct}%</b><span>נגבה החודש</span></div></div>
+  </section>
+  <div id="askSlot"></div>
+  <div class="tiles4">
+   ${tile('payments', 'late', 'alert', 'red', 'חוב פתוח', esc(C.fmt(Math.round(x.totalDebt))), 'אצל ' + x.debtors.length + ' דיירים')}
+   ${tile('reports', '', 'wallet', 'teal', 'נכנס החודש', esc(C.fmt(income)), 'מתוך ' + esc(C.fmt(x.expectedRent)) + ' צפוי')}
+   ${tile('properties', '', 'building', 'blue', 'תפוסה', occP + '%', occN + ' מתוך ' + x.occ.length + ' נכסים')}
+   ${tile('contracts', '', 'file', '', 'חוזים', ending, 'מסתיימים ב-60 יום')}
   </div>
-  <div class="mag">
-   <div class="stack" style="gap:30px">
-    <article class="story"><header class="story-h"><span class="kicker">01 · גבייה</span><div class="row"><h2>מה לגבות ב${esc(mName)}</h2>${S.canWrite ? `<button class="btn sm" data-go="bank">${ic('down', 16)} דף בנק</button>` : ''}</div><p>${cl.list.length ? `${cl.paid.length} מתוך ${cl.list.length} שילמו · נשאר לגבות <b class="num" style="color:var(--ink)">${esc(C.fmt(cl.sum))}</b>` : 'אין חיובים החודש.'}</p></header>
-     ${cl.unpaid.length ? `<div class="idx">${idx}</div>` : empty('כולם שילמו החודש.')}</article>
-    <article class="story"><header class="story-h"><span class="kicker">02 · הכנסות</span><div class="row"><h2>שנה אחורה</h2><button class="link" data-go="reports">לדוחות</button></div></header>${lineChart(x)}</article>
-   </div>
-   <div class="stack" style="gap:30px">
-    <article class="story"><header class="story-h"><span class="kicker">03 · בקצרה</span><div class="row"><h2>מה דורש תשומת לב</h2><button class="link" data-go="alerts">הכול</button></div></header>
-     ${al.length ? `<div class="list brief">${al.slice(0, 6).map(alertRow).join('')}</div>` : empty('אין התראות. הכול מסודר.')}</article>
-    <article class="story"><header class="story-h"><span class="kicker">04 · הנכסים</span><div class="row"><h2>${x.occ.length} נכסים</h2><button class="link" data-go="properties">לכל הנכסים</button></div></header>
-     <div class="list">${props.slice(0, 8).map(({ p, s }) => `<button class="item" data-go="property-${esc(p.id)}">${p.photoId ? `<img src="${blob(p.photoId)}" alt="" style="width:56px;height:46px;object-fit:cover;border-radius:4px">` : `<span class="av ic">${ic('building', 20)}</span>`}<span class="main"><b>${esc(p.address)}</b><small>${s.occupied ? esc(s.tenants.map(t => t.name).join(', ')) : 'אין דייר'}</small></span>${propState(s)}</button>`).join('')}</div></article>
-   </div>
+  <div class="grid2">
+   <section class="card">${head('wallet', 'מה לגבות ב' + esc(mName))}${rows || empty('כולם שילמו החודש.')}</section>
+   <section class="card">${head('alert', 'החובות הגדולים', '<button class="link" data-go="payments" data-pf="late">הכול</button>')}${debts || empty('אף אחד לא חייב.')}</section>
+  </div>
+  <section class="card">${head('chart', 'מה נגבה בכל חודש', '<button class="link" data-go="reports">לדוחות</button>')}${lineChart(x)}</section>
+  <div class="grid2">
+   <section class="card">${head('bell', 'מה דורש תשומת לב', '<button class="link" data-go="alerts">הכול</button>')}${al.length ? `<div class="list brief">${al.slice(0, 6).map(alertRow).join('')}</div>` : empty('אין התראות. הכול מסודר.')}</section>
+   <section class="card">${head('building', x.occ.length + ' נכסים', '<button class="link" data-go="properties">לכל הנכסים</button>')}<div class="list">${props.slice(0, 8).map(({ p, s }) => `<button class="item" data-go="property-${esc(p.id)}">${p.photoId ? `<img src="${blob(p.photoId)}" alt="" style="width:56px;height:46px;object-fit:cover;border-radius:10px">` : `<span class="av ic">${ic('building', 20)}</span>`}<span class="main"><b>${esc(p.address)}</b><small>${s.occupied ? esc(s.tenants.map(t => t.name).join(', ')) : 'אין דייר'}</small></span>${propState(s)}</button>`).join('')}</div></section>
   </div></div>`;
 }
 
@@ -551,7 +543,7 @@ function localAnswer(x, q) {
     const cl = collectList(x);
     if (!cl.list.length) return { reply: 'אין חיובים החודש.' };
     if (!cl.unpaid.length) return { reply: `כל ${cl.list.length} הדיירים שילמו את ${C.heM(x.curM)}.` };
-    return { reply: `ב${C.heM(x.curM)} שילמו ${cl.paid.length} מתוך ${cl.list.length}. נשאר לגבות ${C.fmt(cl.sum)}:\n` + list(cl.unpaid.map(({ t, r }) => `${t.name}: ${C.fmt(r.balance)}`)) };
+    return { reply: `ב${C.heM(x.curM)} שילמו ${cl.paid.length} מתוך ${cl.list.length}. נשאר לגבות ${C.fmt(cl.sum)}:\n` + list(cl.unpaid.map(({ t, open }) => `${t.name}: ${C.fmt(open)}`)) };
   }
   if (/^סיכום|סיכום החודש|מה המצב|איך החודש/.test(s)) {
     const cur = x.monthTotals(x.curM), cl = collectList(x), al = alerts(x).filter(a => a.lvl === 'red');
@@ -922,7 +914,7 @@ const propOpts = x => x.props.map(p => [p.id, p.address]);
 function payForm(id, tenantId, month, pre) {
   const x = X(), p = id ? S.data.payments[id] : null;
   let v = p ? { ...p } : { tenantId: tenantId || '', paidAt: x.T, month: x.curM, method: 'העברה' };
-  if (!p && tenantId) { const L = x.ledger(x.tById[tenantId]); const o = month ? L.rows.find(z => z.month === month) : L.openMonths[0]; if (o) { v.month = o.month; v.amount = o.balance; } else v.amount = x.rentFor(x.tById[tenantId], x.curM) || ''; }
+  if (!p && tenantId) { const L = x.ledger(x.tById[tenantId]); const o = month ? L.rows.find(z => z.month === month) : L.openMonths[0]; if (o) { v.month = o.month; v.amount = openOf(L, o) || ''; } else v.amount = x.rentFor(x.tById[tenantId], x.curM) || ''; }
   if (pre) { v = { ...v, ...pre }; delete v.propertyId; }
   openForm({ title: p ? 'עריכת תשלום' : 'רישום תשלום', values: v, noFocus: !!tenantId,
     fields: [
